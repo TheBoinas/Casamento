@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Presentes de Casamento</title>
+    <!-- Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .gift-card {
+            transition: all 0.3s ease-in-out;
+        }
+        .gift-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-4 sm:p-8">
+
+    <!-- Container principal da aplicação -->
+    <div id="app-container" class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 sm:p-8">
+
+        <!-- Título e botões de navegação -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">❤️Manu & Lucas❤️</h1>
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">15 de Dezembro de 2024</h1>
+            <p class="mt-2 text-lg text-gray-600">Queridos familiares e amigos, estamos muito felizes em compartilhar este momento especial com vocês. Aqui está nossa lista de presentes. Escolham com carinho! ❤️</p>
+            <div class="mt-6 flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <button id="guest-view-btn" class="bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 transition duration-300">
+                    Ver a Lista de Presentes
+                </button>
+                <button id="couple-view-btn" class="bg-gray-200 text-gray-800 font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-300 transition duration-300">
+                    Área dos Noivos
+                </button>
+            </div>
+        </header>
+
+        <!-- Seção de Alerta e Mensagens -->
+        <div id="message-container" class="hidden mb-4 p-4 rounded-lg text-center font-medium" role="alert"></div>
+
+        <!-- Conteúdo principal: Lista de Presentes (Convidados) -->
+        <main id="guest-section" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
+                <div class="flex flex-wrap gap-2">
+                    <button id="filter-all" class="filter-btn bg-indigo-500 text-white px-4 py-2 rounded-full text-sm font-semibold">Todos</button>
+                    <button id="filter-kitchen" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-300">Cozinha</button>
+                    <button id="filter-electronics" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-300">Eletrônicos</button>
+                    <button id="filter-decoration" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-300">Decoração</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="sort-select" class="text-gray-600 text-sm">Ordenar por:</label>
+                    <select id="sort-select" class="rounded-lg border border-gray-300 bg-white py-2 px-3 text-sm focus:outline-none focus:border-indigo-500">
+                        <option value="priority-desc">Prioridade (Maior)</option>
+                        <option value="priority-asc">Prioridade (Menor)</option>
+                        <option value="price-asc">Preço (Menor)</option>
+                        <option value="price-desc">Preço (Maior)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="gift-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards dos presentes serão renderizados aqui -->
+                <p class="col-span-1 sm:col-span-2 lg:col-span-3 text-center text-gray-500">Carregando presentes...</p>
+            </div>
+        </main>
+
+        <!-- Conteúdo principal: Painel dos Noivos -->
+        <section id="couple-section" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800">Painel dos Noivos</h2>
+            <button id="add-gift-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-indigo-700 transition duration-300">
+                Adicionar Novo Presente
+            </button>
+            <div id="couple-gift-list" class="space-y-4 mt-6">
+                <!-- Lista de presentes com status e quem escolheu -->
+                <p class="text-gray-500">Carregando lista de presentes...</p>
+            </div>
+        </section>
+
+        <!-- Modal para escolher presente (Convidados) -->
+        <div id="choose-gift-modal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Escolher Presente</h3>
+                    <button id="close-choose-modal" class="text-gray-500 hover:text-gray-700">&times;</button>
+                </div>
+                <p class="text-gray-600 mb-4">Preencha seu nome para confirmar a escolha do presente:</p>
+                <input type="text" id="guest-name-input" placeholder="Seu nome" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4">
+                <div class="flex justify-end space-x-2">
+                    <button id="cancel-choose-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-400">Cancelar</button>
+                    <button id="confirm-choose-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700">Confirmar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para adicionar/editar presente (Noivos) -->
+        <div id="add-edit-gift-modal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modal-title" class="text-xl font-bold text-gray-800">Adicionar Presente</h3>
+                    <button id="close-add-edit-modal" class="text-gray-500 hover:text-gray-700">&times;</button>
+                </div>
+                <form id="gift-form" class="space-y-4">
+                    <div>
+                        <label for="gift-name" class="block text-sm font-medium text-gray-700">Nome do Presente</label>
+                        <input type="text" id="gift-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="gift-price" class="block text-sm font-medium text-gray-700">Preço (R$)</label>
+                        <input type="number" id="gift-price" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="gift-priority" class="block text-sm font-medium text-gray-700">Prioridade</label>
+                        <select id="gift-priority" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="gift-type" class="block text-sm font-medium text-gray-700">Tipo do Presente</label>
+                        <select id="gift-type" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="Cozinha">Cozinha</option>
+                            <option value="Eletrônicos">Eletrônicos</option>
+                            <option value="Decoração">Decoração</option>
+                            <option value="Eletrodomésticos">Eletrodomésticos</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end space-x-2">
+                        <button type="button" id="cancel-add-edit-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-400">Cancelar</button>
+                        <button type="submit" id="save-gift-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Novo modal para a senha da área dos noivos -->
+        <div id="password-modal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Acesso Restrito</h3>
+                    <button id="close-password-modal" class="text-gray-500 hover:text-gray-700">&times;</button>
+                </div>
+                <p class="text-gray-600 mb-4">Para acessar a área dos noivos, por favor digite a senha.</p>
+                <input type="password" id="password-input" placeholder="Senha" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4">
+                <div class="flex justify-end space-x-2">
+                    <button id="cancel-password-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-400">Cancelar</button>
+                    <button id="submit-password-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700">Acessar</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts do Firebase e da lógica da aplicação -->
+    <script type="module">
+        // Importando as bibliotecas do Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variáveis globais de configuração do Firebase, fornecidas pelo ambiente
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inicialização do Firebase
+        let app, db, auth, userId;
+
+        // UI Elements
+        const guestSection = document.getElementById('guest-section');
+        const coupleSection = document.getElementById('couple-section');
+        const giftListContainer = document.getElementById('gift-list');
+        const coupleGiftListContainer = document.getElementById('couple-gift-list');
+        const guestViewBtn = document.getElementById('guest-view-btn');
+        const coupleViewBtn = document.getElementById('couple-view-btn');
+        const addGiftBtn = document.getElementById('add-gift-btn');
+        const chooseGiftModal = document.getElementById('choose-gift-modal');
+        const addEditGiftModal = document.getElementById('add-edit-gift-modal');
+        const passwordModal = document.getElementById('password-modal');
+        const closeChooseModalBtn = document.getElementById('close-choose-modal');
+        const closeAddEditModalBtn = document.getElementById('close-add-edit-modal');
+        const closePasswordModalBtn = document.getElementById('close-password-modal');
+        const confirmChooseBtn = document.getElementById('confirm-choose-btn');
+        const cancelChooseBtn = document.getElementById('cancel-choose-btn');
+        const cancelAddEditBtn = document.getElementById('cancel-add-edit-btn');
+        const cancelPasswordBtn = document.getElementById('cancel-password-btn');
+        const submitPasswordBtn = document.getElementById('submit-password-btn');
+        const guestNameInput = document.getElementById('guest-name-input');
+        const passwordInput = document.getElementById('password-input');
+        const giftForm = document.getElementById('gift-form');
+        const modalTitle = document.getElementById('modal-title');
+        const saveGiftBtn = document.getElementById('save-gift-btn');
+        const messageContainer = document.getElementById('message-container');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const sortSelect = document.getElementById('sort-select');
+
+        let currentGiftId = null;
+        let allGifts = [];
+        let currentFilter = 'Todos';
+        let currentSort = 'priority-desc';
+
+        // Função para mostrar mensagens
+        function showMessage(message, type = 'success') {
+            messageContainer.textContent = message;
+            messageContainer.classList.remove('hidden', 'bg-red-200', 'text-red-700', 'bg-green-200', 'text-green-700');
+            if (type === 'success') {
+                messageContainer.classList.add('bg-green-200', 'text-green-700');
+            } else {
+                messageContainer.classList.add('bg-red-200', 'text-red-700');
+            }
+            setTimeout(() => {
+                messageContainer.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Função para renderizar os presentes para os convidados
+        function renderGifts(gifts) {
+            giftListContainer.innerHTML = '';
+            
+            // Filtra os presentes
+            const filteredGifts = gifts.filter(gift => {
+                if (currentFilter === 'Todos') return true;
+                return gift.type === currentFilter;
+            });
+
+            // Ordena os presentes
+            filteredGifts.sort((a, b) => {
+                const priorityMap = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+                if (currentSort === 'priority-desc') return priorityMap[b.priority] - priorityMap[a.priority];
+                if (currentSort === 'priority-asc') return priorityMap[a.priority] - priorityMap[b.priority];
+                if (currentSort === 'price-asc') return a.price - b.price;
+                if (currentSort === 'price-desc') return b.price - a.price;
+                return 0;
+            });
+
+            if (filteredGifts.length === 0) {
+                giftListContainer.innerHTML = `<p class="col-span-1 sm:col-span-2 lg:col-span-3 text-center text-gray-500">Nenhum presente disponível com o filtro atual.</p>`;
+                return;
+            }
+
+            filteredGifts.forEach(gift => {
+                const isChosen = gift.isChosen;
+                const giftCard = document.createElement('div');
+                giftCard.classList.add('gift-card', 'bg-gray-50', 'rounded-xl', 'p-4', 'shadow-md', 'flex', 'flex-col', 'justify-between', 'space-y-4');
+
+                // Lógica para esconder presentes já escolhidos
+                if (isChosen) {
+                    giftCard.classList.add('hidden'); // Esconde o card se o presente já foi escolhido
+                    return;
+                }
+
+                // Ícone de prioridade
+                let priorityIcon = '';
+                let priorityColor = '';
+                if (gift.priority === 'Alta') {
+                    priorityIcon = '🔥';
+                    priorityColor = 'text-red-500';
+                } else if (gift.priority === 'Média') {
+                    priorityIcon = '✨';
+                    priorityColor = 'text-yellow-500';
+                } else {
+                    priorityIcon = '🎁';
+                    priorityColor = 'text-green-500';
+                }
+
+                giftCard.innerHTML = `
+                    <div class="flex-grow">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-lg font-semibold text-gray-800">${gift.name}</h3>
+                            <span class="text-sm font-medium ${priorityColor}">${priorityIcon} ${gift.priority}</span>
+                        </div>
+                        <p class="text-2xl font-bold text-indigo-600 mb-2">R$ ${gift.price.toFixed(2).replace('.', ',')}</p>
+                        <p class="text-gray-500 text-sm mb-4">${gift.type}</p>
+                    </div>
+                    <div>
+                        <button data-id="${gift.id}" class="choose-btn w-full bg-indigo-500 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-indigo-600 transition duration-300">
+                            Escolher este Presente
+                        </button>
+                    </div>
+                `;
+                giftListContainer.appendChild(giftCard);
+            });
+
+            // Adiciona evento de clique aos botões de escolha
+            document.querySelectorAll('.choose-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const giftId = e.target.dataset.id;
+                    showChooseGiftModal(giftId);
+                });
+            });
+        }
+
+        // Função para renderizar os presentes no painel dos noivos
+        function renderCoupleGifts(gifts) {
+            coupleGiftListContainer.innerHTML = '';
+            gifts.sort((a, b) => a.name.localeCompare(b.name));
+
+            if (gifts.length === 0) {
+                coupleGiftListContainer.innerHTML = `<p class="text-center text-gray-500">Nenhum presente na lista.</p>`;
+                return;
+            }
+
+            gifts.forEach(gift => {
+                const giftItem = document.createElement('div');
+                giftItem.classList.add('bg-gray-50', 'rounded-lg', 'p-4', 'shadow-sm', 'flex', 'flex-col', 'sm:flex-row', 'sm:items-center', 'justify-between');
+                
+                let statusText = `<span class="text-green-600 font-medium">Disponível</span>`;
+                if (gift.isChosen) {
+                    statusText = `<span class="text-red-600 font-medium">Escolhido por: ${gift.chosenBy}</span>`;
+                }
+
+                giftItem.innerHTML = `
+                    <div class="flex-1 mb-4 sm:mb-0">
+                        <h4 class="text-lg font-bold text-gray-800">${gift.name}</h4>
+                        <p class="text-sm text-gray-600">Preço: R$ ${gift.price.toFixed(2).replace('.', ',')} | Prioridade: ${gift.priority} | Tipo: ${gift.type}</p>
+                        <p class="text-sm mt-1">${statusText}</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button data-id="${gift.id}" class="edit-btn bg-yellow-500 text-white font-semibold py-2 px-3 rounded-lg hover:bg-yellow-600 transition duration-300 text-sm">Editar</button>
+                        <button data-id="${gift.id}" class="delete-btn bg-red-500 text-white font-semibold py-2 px-3 rounded-lg hover:bg-red-600 transition duration-300 text-sm">Remover</button>
+                    </div>
+                `;
+                coupleGiftListContainer.appendChild(giftItem);
+            });
+
+            // Adiciona eventos de clique aos botões de edição e remoção
+            document.querySelectorAll('.edit-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const giftId = e.target.dataset.id;
+                    const gift = allGifts.find(g => g.id === giftId);
+                    if (gift) showAddEditGiftModal(gift);
+                });
+            });
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const giftId = e.target.dataset.id;
+                    handleRemoveGift(giftId);
+                });
+            });
+        }
+
+        // Funções para manipulação dos modais
+        function showChooseGiftModal(giftId) {
+            currentGiftId = giftId;
+            chooseGiftModal.classList.remove('hidden');
+        }
+
+        function showAddEditGiftModal(gift = null) {
+            if (gift) {
+                modalTitle.textContent = 'Editar Presente';
+                currentGiftId = gift.id;
+                document.getElementById('gift-name').value = gift.name;
+                document.getElementById('gift-price').value = gift.price;
+                document.getElementById('gift-priority').value = gift.priority;
+                document.getElementById('gift-type').value = gift.type;
+            } else {
+                modalTitle.textContent = 'Adicionar Presente';
+                currentGiftId = null;
+                giftForm.reset();
+            }
+            addEditGiftModal.classList.remove('hidden');
+        }
+
+        function showPasswordModal() {
+            passwordModal.classList.remove('hidden');
+        }
+
+        function hideAllModals() {
+            chooseGiftModal.classList.add('hidden');
+            addEditGiftModal.classList.add('hidden');
+            passwordModal.classList.add('hidden');
+        }
+
+        // Funções para manipulação do Firestore
+        async function handleChooseGift() {
+            const guestName = guestNameInput.value.trim();
+            if (!guestName || !currentGiftId) {
+                showMessage("Por favor, digite seu nome.", 'error');
+                return;
+            }
+
+            try {
+                const giftRef = doc(db, `artifacts/${appId}/public/data/wedding_gifts`, currentGiftId);
+                await updateDoc(giftRef, {
+                    isChosen: true,
+                    chosenBy: guestName
+                });
+                hideAllModals();
+                showMessage(`Obrigado, ${guestName}! O presente foi reservado.`, 'success');
+            } catch (error) {
+                console.error("Erro ao escolher o presente:", error);
+                showMessage("Erro ao escolher o presente. Tente novamente.", 'error');
+            }
+        }
+
+        async function handleAddEditGift(e) {
+            e.preventDefault();
+            const giftData = {
+                name: document.getElementById('gift-name').value,
+                price: parseFloat(document.getElementById('gift-price').value),
+                priority: document.getElementById('gift-priority').value,
+                type: document.getElementById('gift-type').value,
+                isChosen: false,
+                chosenBy: null
+            };
+
+            try {
+                if (currentGiftId) {
+                    const giftRef = doc(db, `artifacts/${appId}/public/data/wedding_gifts`, currentGiftId);
+                    await updateDoc(giftRef, giftData);
+                    showMessage("Presente atualizado com sucesso!", 'success');
+                } else {
+                    const giftsCollection = collection(db, `artifacts/${appId}/public/data/wedding_gifts`);
+                    await addDoc(giftsCollection, giftData);
+                    showMessage("Presente adicionado com sucesso!", 'success');
+                }
+                hideAllModals();
+            } catch (error) {
+                console.error("Erro ao salvar o presente:", error);
+                showMessage("Erro ao salvar o presente. Tente novamente.", 'error');
+            }
+        }
+
+        async function handleRemoveGift(giftId) {
+            if (window.confirm("Tem certeza que deseja remover este presente?")) {
+                try {
+                    const giftRef = doc(db, `artifacts/${appId}/public/data/wedding_gifts`, giftId);
+                    await deleteDoc(giftRef);
+                    showMessage("Presente removido com sucesso!", 'success');
+                } catch (error) {
+                    console.error("Erro ao remover o presente:", error);
+                    showMessage("Erro ao remover o presente. Tente novamente.", 'error');
+                }
+            }
+        }
+
+        // Funções para manipular a senha
+        function handleSubmitPassword() {
+            const password = passwordInput.value.trim();
+            if (password === "noivos") {
+                hideAllModals();
+                guestSection.classList.add('hidden');
+                coupleSection.classList.remove('hidden');
+                coupleViewBtn.classList.add('bg-indigo-600', 'text-white');
+                coupleViewBtn.classList.remove('bg-gray-200', 'text-gray-800');
+                guestViewBtn.classList.add('bg-gray-200', 'text-gray-800');
+                guestViewBtn.classList.remove('bg-indigo-600', 'text-white');
+            } else {
+                showMessage("Senha incorreta!", 'error');
+                passwordInput.value = ''; // Limpa a senha para nova tentativa
+            }
+        }
+
+        // Event Listeners
+        guestViewBtn.addEventListener('click', () => {
+            guestSection.classList.remove('hidden');
+            coupleSection.classList.add('hidden');
+            guestViewBtn.classList.add('bg-indigo-600', 'text-white');
+            guestViewBtn.classList.remove('bg-gray-200', 'text-gray-800');
+            coupleViewBtn.classList.add('bg-gray-200', 'text-gray-800');
+            coupleViewBtn.classList.remove('bg-indigo-600', 'text-white');
+        });
+
+        coupleViewBtn.addEventListener('click', () => {
+            showPasswordModal();
+        });
+
+        addGiftBtn.addEventListener('click', () => showAddEditGiftModal());
+        closeChooseModalBtn.addEventListener('click', hideAllModals);
+        closeAddEditModalBtn.addEventListener('click', hideAllModals);
+        closePasswordModalBtn.addEventListener('click', hideAllModals);
+        cancelChooseBtn.addEventListener('click', hideAllModals);
+        cancelAddEditBtn.addEventListener('click', hideAllModals);
+        cancelPasswordBtn.addEventListener('click', hideAllModals);
+        confirmChooseBtn.addEventListener('click', handleChooseGift);
+        submitPasswordBtn.addEventListener('click', handleSubmitPassword);
+        giftForm.addEventListener('submit', handleAddEditGift);
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                filterButtons.forEach(btn => {
+                    btn.classList.remove('bg-indigo-500', 'text-white');
+                    btn.classList.add('bg-gray-200', 'text-gray-700');
+                });
+                e.target.classList.remove('bg-gray-200', 'text-gray-700');
+                e.target.classList.add('bg-indigo-500', 'text-white');
+                currentFilter = e.target.textContent;
+                renderGifts(allGifts);
+            });
+        });
+
+        sortSelect.addEventListener('change', (e) => {
+            currentSort = e.target.value;
+            renderGifts(allGifts);
+        });
+
+        // Inicialização da aplicação
+        window.onload = async () => {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Autenticação com o token fornecido pelo ambiente ou anonimamente
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // O onAuthStateChanged é crucial para garantir que as operações do Firestore
+                // só ocorram após a autenticação ter sido estabelecida.
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Autenticação bem-sucedida. UID:", userId);
+
+                        // O onSnapshot escuta as mudanças em tempo real na coleção de presentes
+                        const giftsCollectionRef = collection(db, `artifacts/${appId}/public/data/wedding_gifts`);
+                        onSnapshot(giftsCollectionRef, (snapshot) => {
+                            allGifts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                            renderGifts(allGifts);
+                            renderCoupleGifts(allGifts);
+                            console.log("Lista de presentes atualizada em tempo real.");
+                        }, (error) => {
+                            console.error("Erro ao carregar a lista de presentes:", error);
+                            showMessage("Erro ao carregar a lista de presentes. Verifique a conexão.", 'error');
+                        });
+                    } else {
+                        console.log("Nenhum usuário logado.");
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erro na inicialização do Firebase:", error);
+                showMessage("Erro ao inicializar o site. Tente novamente mais tarde.", 'error');
+            }
+        };
+
+    </script>
+</body>
+</html>
